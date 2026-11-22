@@ -8,7 +8,9 @@
 // ?embed : version épurée pour intégration en iframe sur un site tiers (viewer seul, sans nav archivir)
 var EMBED = new URLSearchParams(location.search).has('embed');
 if (EMBED) document.documentElement.classList.add('embed');
-try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('archivir-theme')) || 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }
+// modes nuit désactivés : thème clair et maquette claire pour tout le monde
+document.documentElement.dataset.theme = 'light';
+try { localStorage.removeItem('archivir-theme'); localStorage.removeItem('archivir-model-tint'); } catch (e) {}
 </script>
 <script>if (!/\/ouvrages\//.test(location.pathname)) { var p = new URLSearchParams(location.search).get('p'); location.replace('/ouvrages/' + (p ? encodeURIComponent(p) + '/' : '')); }</script>
 <title>Oberaletschhütte — Archivir</title>
@@ -27,7 +29,7 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Lexend:wght@800&family=Syne:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/style.css?v=54">
+<link rel="stylesheet" href="../assets/css/style.css?v=55">
 <script type="importmap">
 {
   "imports": {
@@ -36,6 +38,15 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
   }
 }
 </script>
+<style>
+  /* fond de studio photo : gris clair neutre, mur plus clair en haut,
+     « table » un peu plus sombre en bas — sans la texture de page */
+  :root[data-theme="light"]{ --bg: #E9E9E9; --bg-2: #E1E1E1; --line: #D2D2D2; }
+  html[data-theme="light"] body{
+    background: linear-gradient(180deg, #F3F2EF 0%, #EEEDEA 50%, #E6E4E0 78%, #DFDDD8 100%) fixed;
+  }
+  html[data-theme="light"] body::before{ display: none; }
+</style>
 </head>
 <body>
 
@@ -43,11 +54,24 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
   <a class="site-logo" id="site-logo" href="#">
     <span class="logo-prefix">archi</span><span class="logo-mid"><span class="logo-mid-text">tecture&nbsp;</span></span><span class="logo-vir">vir</span><span class="logo-tail"><span class="logo-tail-text">tuelle</span></span>
   </a>
-  <nav class="site-nav">
-    <a class="site-nav-link" href="../index.html">Index</a>
-    <a class="site-nav-3d is-active" href="../ouvrages/" aria-label="Viewer 3D" aria-current="page" title="Viewer 3D">3D</a>
-    <a class="site-nav-link" href="../carte.html">Carte</a>
+  <nav class="site-menu" id="site-menu">
+    <button class="site-menu-toggle" type="button" aria-haspopup="true" aria-expanded="false">Visualisation 3D<span class="site-menu-caret" aria-hidden="true">▾</span></button>
+    <div class="site-menu-list" hidden>
+      <a href="../index.html">Index</a>
+      <a href="../ouvrages/" aria-current="page" class="is-active">Visualisation 3D</a>
+      <a href="../carte.html">Carte</a>
+    </div>
   </nav>
+  <script>
+    // un seul menu déroulant : Index / Visualisation 3D / Carte
+    (function(){
+      var m = document.getElementById('site-menu'), b = m.querySelector('.site-menu-toggle'), l = m.querySelector('.site-menu-list');
+      function set(open){ l.hidden = !open; b.setAttribute('aria-expanded', String(open)); }
+      b.addEventListener('click', function(e){ e.stopPropagation(); set(l.hidden); });
+      document.addEventListener('click', function(e){ if (!m.contains(e.target)) set(false); });
+      document.addEventListener('keydown', function(e){ if (e.key === 'Escape') set(false); });
+    })();
+  </script>
   <div class="site-banner-right">
     <button id="tint-toggle" class="theme-toggle" aria-label="Couleur du modèle">⌂</button>
     <button id="theme-toggle" class="theme-toggle" aria-label="Basculer le thème">☾</button>
@@ -69,7 +93,9 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
     <button class="compass-pt compass-o" data-view="west" aria-label="Vue depuis l'ouest" title="Ouest"><span>O</span></button>
   </nav>
 
-  <button id="cut-toggle" class="cut-fab" aria-label="Vue en coupe">◐</button>
+  <button id="cut-toggle" class="cut-fab" aria-label="Vue en coupe" title="Vue en coupe">
+    <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="3.5" y="3.5" width="13" height="13"/><path d="M3.5 16.5 16.5 3.5V16.5Z" fill="currentColor"/></svg>
+  </button>
   <button id="paint-toggle" class="view-fab paint-fab" aria-label="Rendu peinture céramique" title="Rendu peinture céramique">
     <svg viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.8 1.8 7.2 8.6"/><path d="M7.4 8.2c-1.6-.4-3.1.6-3.3 2.1-.2 1.4-.9 2.3-2.3 2.6 2.3 1.6 5.5 1.1 6.4-1.4.4-1.1.2-2.4-.8-3.3z"/></svg>
   </button>
@@ -122,7 +148,7 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
         <button class="plans-dropdown-item" data-plan="convent-facade"><span class="plans-dropdown-thumb"></span><span class="plans-dropdown-label">Façade principale</span></button>
       </div>
     </div>
-    <button id="plans-menu-toggle" class="plans-menu-toggle" aria-label="Plans" aria-expanded="false">☰</button>
+    <button id="plans-menu-toggle" class="plans-menu-toggle" aria-label="Plans" aria-expanded="false">Plans <span class="plans-arrow" aria-hidden="true">↗</span></button>
   </div>
   <div id="plans-overlay" class="plans-overlay" hidden>
     <button id="plans-close" class="plans-close" aria-label="Fermer">✕</button>
@@ -468,6 +494,16 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
     showPlan(order[(idx + delta + order.length) % order.length]);
   }
   const plansMenuToggle = document.getElementById('plans-menu-toggle');
+  // the « Plans ↗ » link sits just above the project credit (bottom left)
+  function placePlansLink(){
+    const credit = document.getElementById('viewer-credit');
+    const menu = document.getElementById('plans-menu');
+    if (!credit || !menu) return;
+    const top = credit.getBoundingClientRect().top;
+    menu.style.bottom = Math.max(8, Math.round(window.innerHeight - top + 6)) + 'px';
+  }
+  window.placePlansLink = placePlansLink;
+  window.addEventListener('resize', placePlansLink);
   const plansDropdown = document.getElementById('plans-dropdown');
   function isDropdownOpen(){ return plansDropdown.classList.contains('visible'); }
   function openPlansDropdown(){
@@ -544,6 +580,9 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
   import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
+  import { HorizontalBlurShader } from 'three/addons/shaders/HorizontalBlurShader.js';
+  import { VerticalBlurShader } from 'three/addons/shaders/VerticalBlurShader.js';
+  import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
   import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
   import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
   import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
@@ -567,18 +606,123 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
   // — each pairing keeps the edge lines readable against its own surface
   // regardless of what the page background is doing
   const TINT_STYLE = {
-    white: { color: [0.735, 0.72, 0.675], roughness: 0.725, envMapIntensity: 0.4,
-             edgeColor: 0x1a1712, outlineThickness: 0.4, outlineStrength: 1.6, lineWidth: 0.9 },
+    // « maquette » : pale grey card, matte, soft neutral light, light grey
+    // hairlines, soft shadow
+    white: { color: [0.74, 0.735, 0.715], roughness: 1.0, envMapIntensity: 0.38,
+             edgeColor: 0x8a867f, outlineThickness: 0.35, outlineStrength: 0.8, lineWidth: 0.9,
+             sky: 0xffffff, groundTint: 0xb9b6ae, fill: 0.42, shadow: 0.58, grain: 0.06, shadowRadius: 48 },
     // near-black surface mirrors the RoomEnvironment's light panels as
     // ugly streaks at any gloss — force it fully matte and drop the env
     // contribution entirely so it reads as a solid massing model, lit
     // only by the key light + sky fill
     dark:  { color: [0.02, 0.02, 0.02],   roughness: 1.0, envMapIntensity: 0,
-             edgeColor: 0xffffff,         outlineThickness: 0.18, outlineStrength: 0.8, lineWidth: 0.22 },
+             edgeColor: 0xffffff,         outlineThickness: 0.18, outlineStrength: 0.8, lineWidth: 0.22,
+             sky: 0x5fc7e3, groundTint: 0x1b1a18, fill: 0.28, shadow: 0.35, grain: 0, shadowRadius: 1 },
   };
   // on a small screen the model renders much smaller on-screen, so the
   // same CSS-pixel line width reads disproportionately thick — thin it
   // down further below the phone breakpoint used elsewhere in the CSS
+  // grey-card paper grain, procedural (3D value noise on world position,
+  // so it needs no UVs and stays put on the surface while orbiting)
+  // « look » of the baked maquette, adjusted live on top of the Blender
+  // light (exposure, warmth, contrast…). Defaults = the chosen settings;
+  // ?reglages opens a panel with sliders to tune them.
+  const LOOK_DEFAULTS = { exposition: 0.96, chaleur: 0.45, contraste: 1.25, saturation: 1.0, grain: 0.05,
+                          ombre: 0.95, ombreChaleur: 0.2 };
+  const LOOK = {
+    uExposure: { value: LOOK_DEFAULTS.exposition }, uWarm: { value: LOOK_DEFAULTS.chaleur },
+    uContrast: { value: LOOK_DEFAULTS.contraste }, uSat: { value: LOOK_DEFAULTS.saturation },
+  };
+  const BAKED_GRAIN = { value: LOOK_DEFAULTS.grain };
+
+  function applyGrain(mat, amount){
+    if (!mat.userData.grain) {
+      const u = mat.isMeshBasicMaterial ? BAKED_GRAIN : { value: 0 };
+      mat.userData.grain = u;
+      const look = { value: mat.isMeshBasicMaterial ? 1 : 0 }; // look only on baked (unlit) surfaces
+      mat.onBeforeCompile = (sh) => {
+        sh.uniforms.uGrain = u;
+        sh.uniforms.uLook = look;
+        Object.assign(sh.uniforms, LOOK);
+        sh.vertexShader = sh.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vGrainPos;')
+          .replace('#include <project_vertex>', '#include <project_vertex>\nvGrainPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', `#include <common>
+varying vec3 vGrainPos;
+uniform float uGrain;
+uniform float uLook, uExposure, uWarm, uContrast, uSat;
+float gHash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float gNoise(vec3 x){
+  vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(gHash(i), gHash(i + vec3(1,0,0)), f.x), mix(gHash(i + vec3(0,1,0)), gHash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(gHash(i + vec3(0,0,1)), gHash(i + vec3(1,0,1)), f.x), mix(gHash(i + vec3(0,1,1)), gHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}`)
+          .replace('#include <color_fragment>', `#include <color_fragment>
+if (uGrain > 0.0) {
+  float g = gNoise(vGrainPos * 70.0) * 0.55 + gNoise(vGrainPos * 18.0) * 0.45;
+  diffuseColor.rgb *= 1.0 - uGrain * (g - 0.5) * 2.0;
+}
+if (uLook > 0.5) {
+  vec3 c = diffuseColor.rgb * uExposure;
+  c *= vec3(1.0 + 0.10 * uWarm, 1.0 + 0.015 * uWarm, 1.0 - 0.13 * uWarm);
+  c = pow(max(c, 0.0), vec3(1.0 / 2.2));
+  c = (c - 0.5) * uContrast + 0.5;
+  c = pow(max(c, 0.0), vec3(2.2));
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  diffuseColor.rgb = mix(vec3(l), c, uSat);
+}`);
+      };
+      mat.customProgramCacheKey = () => 'archivir-grain-look';
+      mat.needsUpdate = true;
+    }
+    if (!mat.isMeshBasicMaterial) mat.userData.grain.value = amount;
+  }
+
+  // real materials for a few pieces of a maquette: copper posts, plexiglass
+  function specialMaterial(kind, old){
+    if (kind === 'cuivre') {
+      return new THREE.MeshStandardMaterial({ name: old.name, color: 0xb8733f, metalness: 1, roughness: 0.3,
+        envMapIntensity: 1.3, side: old.side, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    }
+    // plexi keeps the glass name so its thin edge lines are still drawn
+    return new THREE.MeshPhysicalMaterial({ name: old.name, color: 0xffffff, metalness: 0, roughness: 0.06,
+      transmission: 0.92, thickness: 0.02, ior: 1.49, envMapIntensity: 1.0, transparent: true, opacity: 1,
+      side: THREE.DoubleSide, depthWrite: false });
+  }
+
+  function maquetteTint(){ return (localStorage.getItem('archivir-model-tint') || 'white') !== 'dark'; }
+
+  // ground plane carrying the shadow baked in Blender (sol_bake.png: white
+  // card with a soft shadow) — only the darkening is kept, as alpha over
+  // the page background, fading out towards the plane's border
+  const GROUND_LOOK = { strength: { value: LOOK_DEFAULTS.ombre }, warm: { value: LOOK_DEFAULTS.ombreChaleur } };
+  function buildBakedGround(url, size){
+    const tex = new THREE.TextureLoader().load(url, () => requestRender());
+    tex.colorSpace = THREE.NoColorSpace;
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { map: { value: tex }, strength: GROUND_LOOK.strength, warm: GROUND_LOOK.warm },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform sampler2D map; uniform float strength; uniform float warm; varying vec2 vUv;
+        void main(){
+          float l = texture2D(map, vUv).g;
+          // darker and tighter at the foot of the model, long soft falloff after
+          float a = clamp(pow(max(1.0 - l, 0.0), 0.75) * strength, 0.0, 0.72);
+          a *= smoothstep(0.5, 0.38, length(vUv - 0.5));
+          // dither: an 8-bit soft gradient turned into alpha shows contour rings
+          a += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 160.0;
+          gl_FragColor = vec4(mix(vec3(0.15), vec3(0.24, 0.17, 0.10), warm), clamp(a, 0.0, 1.0));
+        }`,
+      transparent: true, depthWrite: false,
+    });
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.y = 0.002;
+    plane.renderOrder = -1;
+    plane.name = 'bakedGround';
+    return plane;
+  }
+
   function isMobileViewport(){ return window.innerWidth <= 640; }
   const MOBILE_EDGE_SCALE = 0.5;
   function tintStyle(){
@@ -601,9 +745,51 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
   renderer.shadowMap.enabled = true;
-  // plain PCF: smoothed but crisp edges — the soft variant blurred every
-  // shadow by a few extra texels on top of the map's own resolution
+  // VSM: a real blur radius (shadow.radius, per tint in applySceneLight),
+  // so the maquette tint gets the soft studio shadow of a card model
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  // PCSS (percentage-closer soft shadows): the cast shadow is sharp where
+  // it touches the model and softens with distance — like a real maquette
+  // under a studio light. Patched into three's shadow chunk.
+  {
+    const PCSS = `
+      #define PCSS_SAMPLES 32
+      #define PCSS_SEARCH 0.06
+      #define PCSS_SOFT 16.0
+      vec2 pcssDisk[PCSS_SAMPLES];
+      void pcssInit(const in vec2 seed){
+        float a = rand(seed) * PI2, r = 1.0 / float(PCSS_SAMPLES);
+        for (int i = 0; i < PCSS_SAMPLES; i++) {
+          pcssDisk[i] = vec2(cos(a), sin(a)) * pow(r, 0.75);
+          r += 1.0 / float(PCSS_SAMPLES); a += PI2 * 7.0 / float(PCSS_SAMPLES);
+        }
+      }
+      float pcssShadow(sampler2D map, vec4 c){
+        pcssInit(c.xy);
+        float sum = 0.0; int n = 0;
+        for (int i = 0; i < PCSS_SAMPLES; i++) {
+          float d = unpackRGBAToDepth(texture2D(map, c.xy + pcssDisk[i] * PCSS_SEARCH));
+          if (d < c.z) { sum = max(sum, d); n++; }
+        }
+        if (n < PCSS_SAMPLES / 5) return 1.0; // a few stray hits on the lit side: no shadow there
+        float blocker = sum; // nearest occluder: sharp where the model meets the ground
+        float radius = clamp((c.z - blocker) * PCSS_SOFT, 0.00012, PCSS_SEARCH);
+        float lit = 0.0;
+        for (int i = 0; i < PCSS_SAMPLES; i++) {
+          float d = unpackRGBAToDepth(texture2D(map, c.xy + pcssDisk[i] * radius));
+          if (c.z <= d) lit += 1.0;
+          d = unpackRGBAToDepth(texture2D(map, c.xy - pcssDisk[i].yx * radius));
+          if (c.z <= d) lit += 1.0;
+        }
+        lit /= 2.0 * float(PCSS_SAMPLES);
+        return mix(lit, 1.0, 0.45 * smoothstep(0.0, PCSS_SEARCH, radius)); // dilutes away from the volume
+      }
+    `;
+    let chunk = THREE.ShaderChunk.shadowmap_pars_fragment;
+    chunk = chunk.replace('#ifdef USE_SHADOWMAP', '#ifdef USE_SHADOWMAP\n' + PCSS);
+    chunk = chunk.replace('#if defined( SHADOWMAP_TYPE_PCF )', 'return pcssShadow( shadowMap, shadowCoord );\n\t\t\t#if defined( SHADOWMAP_TYPE_PCF )');
+    THREE.ShaderChunk.shadowmap_pars_fragment = chunk;
+  }
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.localClippingEnabled = true;
   container.appendChild(renderer.domElement);
@@ -613,7 +799,8 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
   const pmremGenerator = new THREE.PMREMGenerator(renderer);
   scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
 
-  const camera = new THREE.PerspectiveCamera(52, container.clientWidth / container.clientHeight, 0.1, 2000);
+  const camera = new THREE.PerspectiveCamera(32, // longer lens, like a photo of a maquette (was 52)
+     container.clientWidth / container.clientHeight, 0.1, 2000);
   camera.position.set(4.5, 3, 6);
 
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -888,12 +1075,16 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
     const style = tintStyle();
     if (!document.querySelector('.swatch.active')) {
       rig.sectionMeshes.forEach((mesh) => {
-        const mat = mesh.userData.stdMaterial || mesh.material;
+        if (mesh.userData.fixedMat) return;
+        if (mesh.userData.bakedMat) mesh.material = maquetteTint() ? mesh.userData.bakedMat : mesh.userData.liveMat;
+        const mat = mesh.userData.liveMat || mesh.userData.stdMaterial || mesh.material;
         mat.color.setRGB(style.color[0], style.color[1], style.color[2]);
         mat.roughness = style.roughness;
         mat.envMapIntensity = style.envMapIntensity;
+        applyGrain(mat, style.grain);
       });
     }
+    if (rig.bakedGround) rig.bakedGround.visible = maquetteTint();
     if (rig.cutBoundaryEdges) {
       rig.cutBoundaryEdges.material.color.set(style.edgeColor);
       rig.cutBoundaryEdges.material.linewidth = style.lineWidth;
@@ -918,27 +1109,52 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
   // frustum fitted to each project (fitShadow), so 4096 is spent on the
   // model itself rather than on empty ground around it
   keyLight.shadow.mapSize.set(4096, 4096);
-  keyLight.shadow.bias = -0.0005;
+  keyLight.shadow.bias = -0.003;
+
   scene.add(keyLight);
   scene.add(keyLight.target);
+
+  // two more sources on the right, at other heights and angles: each casts
+  // its own shadow, and the ground averages them (weights = shadow.intensity)
+  // instead of stacking them — sharp and dark at the foot, then the shadow
+  // splits and lightens away from the model, like a multi-light studio.
+  // They only cast shadows (intensity 0): the model's light is baked.
+  keyLight.shadow.intensity = 0.5;
+  const shadowLights = [keyLight];
+  [[new THREE.Vector3(0.95, 0.9, 0.7), 0.3], [new THREE.Vector3(0.45, 1.9, 0.85), 0.2]].forEach(([d, w]) => {
+    const l = new THREE.DirectionalLight(0xffffff, 0);
+    l.castShadow = true;
+    l.shadow.mapSize.set(2048, 2048);
+    l.shadow.bias = -0.003;
+    l.shadow.intensity = w;
+    l.userData.shadowDir = d.normalize();
+    scene.add(l); scene.add(l.target);
+    shadowLights.push(l);
+  });
+  // ground: weighted average of the directional shadows instead of a product
+  THREE.ShaderChunk.shadowmask_pars_fragment = THREE.ShaderChunk.shadowmask_pars_fragment
+    .replace('DirectionalLightShadow directionalLight;', 'DirectionalLightShadow directionalLight; float dirSum = 0.0, dirW = 0.0;')
+    .replace('shadow *= receiveShadow ? getShadow( directionalShadowMap[ i ], directionalLight.shadowMapSize, directionalLight.shadowIntensity, directionalLight.shadowBias, directionalLight.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;',
+             'dirSum += directionalLight.shadowIntensity * ( receiveShadow ? getShadow( directionalShadowMap[ i ], directionalLight.shadowMapSize, 1.0, directionalLight.shadowBias, directionalLight.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0 ); dirW += directionalLight.shadowIntensity;')
+    .replace(/(#pragma unroll_loop_end\s*#endif\s*#if NUM_SPOT_LIGHT_SHADOWS)/, '#pragma unroll_loop_end\n\tif ( dirW > 0.0 ) shadow *= dirSum / dirW;\n\t#endif\n\t#if NUM_SPOT_LIGHT_SHADOWS');
 
   // Shadow frustum fitted tight around the model instead of a loose ±2-radius
   // box around the ground origin: the light's shadow camera is aimed at the
   // model's bounding-sphere center, so everything that can cast (and every
   // ground point it shades — same light ray) lies within one radius of the
   // axis, and the whole shadow map's resolution lands on the model.
-  const SHADOW_DIR = new THREE.Vector3(0.8, 1.4, 0.5).normalize();
-  function fitShadow(light, center, radius){
+  const SHADOW_DIR = new THREE.Vector3(0.3, 1.25, 1.0).normalize(); // key light from the right of the starting view: shadow falls to the left
+  function fitShadow(light, center, radius, dir = light.userData.shadowDir || SHADOW_DIR){
     light.target.position.copy(center);
     light.target.updateMatrixWorld();
-    light.position.copy(center).addScaledVector(SHADOW_DIR, radius * 3);
+    light.position.copy(center).addScaledVector(dir, radius * 3);
     const cam = light.shadow.camera;
-    const r = radius * 1.05;
+    const r = radius * 1.7; // room for the long, low shadows
     cam.left = -r; cam.right = r; cam.top = r; cam.bottom = -r;
     cam.near = radius * 0.5;
     cam.far = radius * 8; // far enough for a long shadow cast by a tall model
     cam.updateProjectionMatrix();
-    light.shadow.normalBias = radius * 0.0015;
+    light.shadow.normalBias = radius * 0.004;
   }
 
 
@@ -956,6 +1172,17 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
   ground.receiveShadow = true;
   scene.add(ground);
 
+  // fill light and ground shadow follow the model tint
+  function applySceneLight(){
+    const st = tintStyle();
+    fillLight.color.set(st.sky);
+    fillLight.groundColor.set(st.groundTint);
+    fillLight.intensity = st.fill;
+    ground.material.opacity = st.shadow;
+    ground.visible = false; // the accumulated soft-box shadow replaces the realtime one
+
+  }
+
   // section-cut plane normal, per project (default: front/back halves,
   // normal along Z) — each rig bakes its own Plane instance from this at
   // load time, so a project can be cut along a different axis
@@ -963,7 +1190,7 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
   // default initial camera direction — kept on the same side as
   // -DEFAULT_CLIP_NORMAL so a section cut's cap faces the camera by
   // default instead of hiding behind the kept half
-  const DEFAULT_VIEW_DIR = [-1.5, 1.3, 0.55];
+  const DEFAULT_VIEW_DIR = [-1.5, 1.0, 0.6]; // ~32° above the table, like the reference photo
 
   // ---------- helpers (unchanged from the per-project pages) ----------
   function clipGeometryByPlane(geometry, plane) {
@@ -1053,8 +1280,8 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
     frontMesh.renderOrder = 1;
     group.add(frontMesh);
 
-    const capMat = new THREE.MeshStandardMaterial({
-      color, roughness: 0.85, metalness: 0, side: THREE.DoubleSide,
+    const capMat = new THREE.MeshBasicMaterial({
+      color, side: THREE.DoubleSide, toneMapped: false,
       stencilWrite: true, stencilRef: 0, stencilFunc: THREE.NotEqualStencilFunc,
       stencilFail: THREE.ReplaceStencilOp, stencilZFail: THREE.ReplaceStencilOp, stencilZPass: THREE.ReplaceStencilOp,
     });
@@ -1174,6 +1401,7 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
     const p = MATERIAL_PRESETS[name];
     if (!p || !currentRig || !currentRig.sectionMeshes.length) return;
     currentRig.sectionMeshes.forEach((mesh) => {
+      if (mesh.userData.fixedMat) return;
       mesh.material.color.setRGB(p.color[0], p.color[1], p.color[2]);
       mesh.material.roughness = p.roughness;
       mesh.material.metalness = p.metalness;
@@ -1193,6 +1421,7 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
   document.getElementById('tint-toggle').addEventListener('click', () => {
     requestRender();
     applyEdgeStyle();
+    applySceneLight();
     // refresh every project already loaded this session, not just the
     // one on screen, so the tint is already right when you navigate
     rigCache.forEach(retintRig);
@@ -1220,6 +1449,9 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
       rig.sectionHidden.forEach((mesh) => { mesh.visible = !on; });
       rig.sectionOnly.forEach((mesh) => { mesh.visible = on; });
     }
+    // the ground shadow was computed for the whole model: hide it once cut
+    if (rig.areaShadow) rig.areaShadow.plane.visible = !on;
+    if (rig.areaShadowCut) rig.areaShadowCut.plane.visible = on;
   }
   // a custom section view shows less than the whole model: close in on what's
   // left, along the current viewing direction, and step back out afterwards
@@ -1311,6 +1543,181 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
   // so it can be positioned/scaled/disposed as a unit ----------
   const loader = new GLTFLoader();
 
+  // ---------- contact shadow (like a maquette standing on a table) ----------
+  // The model is rendered once from below into a small texture (darker
+  // where it's close to the ground), blurred, and laid on a plane under it:
+  // a soft, clean shadow that hugs the base — no light direction at all.
+  // second, diffuse light (big soft source above / behind-left): a faint,
+  // very soft shadow pushed a little towards the front-right, under the
+  // sharp cast shadow of the key light (PCSS)
+  const CONTACT = { opacity: 0.0, blur: 3.0, wide: 9, height: 0.9, color: 0x1a1a1a, shift: [0, 0] }; // off: no soft halo beside the model
+  const contactDepthMat = new THREE.MeshDepthMaterial();
+  contactDepthMat.userData.darkness = { value: 4.2 };
+  contactDepthMat.onBeforeCompile = (sh) => {
+    sh.uniforms.darkness = contactDepthMat.userData.darkness;
+    sh.fragmentShader = 'uniform float darkness;\n' + sh.fragmentShader.replace(
+      'gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );',
+      'gl_FragColor = vec4( vec3( 0.0 ), ( 1.0 - fragCoordZ ) * darkness );');
+  };
+  contactDepthMat.depthTest = contactDepthMat.depthWrite = false;
+  const blurH = new FullScreenQuad(new THREE.ShaderMaterial(HorizontalBlurShader));
+  const blurV = new FullScreenQuad(new THREE.ShaderMaterial(VerticalBlurShader));
+  blurH.material.depthTest = blurV.material.depthTest = false;
+  // ---------- soft shadow of a large light, accumulated once ----------
+  // The maquette never moves on its table, so its shadow is computed once
+  // per project: ~120 hard shadows from points spread over a big light
+  // source on the right are averaged into a ground texture. That is what a
+  // real soft box does: dark and tight at the foot, then the penumbra opens
+  // and the shadow fades out to almost nothing at its far end.
+  const AREA = { samples: 320, sky: 256, skyWeight: 0.3, spreadAz: 30, elevMin: 40, elevMax: 68, azimuth: 0, opacity: 0.62, res: 2048, color: 0x241f1a };
+  function buildAreaShadow(group, model, footprint, lightDir, clipPlanes = []){
+    group.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(model);
+    const c = box.getCenter(new THREE.Vector3());
+    const span = Math.max(footprint.x, footprint.y, footprint.z);
+    const S = span * 5;                       // ground square covered
+    const groundY = box.min.y;
+    const depthRT = new THREE.WebGLRenderTarget(1024, 1024);
+    const accRT = new THREE.WebGLRenderTarget(AREA.res, AREA.res, { type: THREE.HalfFloatType });
+    const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide, clippingPlanes: clipPlanes });
+    const lightCam = new THREE.OrthographicCamera(-S / 2, S / 2, S / 2, -S / 2, 0.01, span * 12);
+    const acc = new FullScreenQuad(new THREE.ShaderMaterial({
+      uniforms: { depthMap: { value: depthRT.texture }, lightVP: { value: new THREE.Matrix4() },
+                  center: { value: new THREE.Vector3(c.x, groundY, c.z) }, S: { value: S }, w: { value: 1 / AREA.samples },
+                  bias: { value: 0.0015 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `#include <packing>
+        uniform sampler2D depthMap; uniform mat4 lightVP; uniform vec3 center; uniform float S, w, bias; varying vec2 vUv;
+        void main(){
+          vec3 p = center + vec3((vUv.x - 0.5) * S, 0.0, (0.5 - vUv.y) * S);
+          vec4 q = lightVP * vec4(p, 1.0); q.xyz /= q.w;
+          vec2 luv = q.xy * 0.5 + 0.5; float z = q.z * 0.5 + 0.5;
+          float occ = 0.0;
+          if (luv.x > 0.0 && luv.x < 1.0 && luv.y > 0.0 && luv.y < 1.0) {
+            float d = unpackRGBAToDepth(texture2D(depthMap, luv));
+            occ = z - bias > d ? 1.0 : 0.0;
+          }
+          gl_FragColor = vec4(vec3(occ * w), 1.0);
+        }`,
+      blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true,
+    }));
+    // light samples: a big soft source, golden-angle spread on the right
+    const base = lightDir.clone().setY(0).normalize();
+    const baseAz = Math.atan2(base.z, base.x);
+    const prevTarget = renderer.getRenderTarget();
+    const clear = renderer.getClearColor(new THREE.Color()), clearA = renderer.getClearAlpha();
+    const prevAutoClear = renderer.autoClear;
+    renderer.autoClear = false;
+    renderer.setRenderTarget(accRT); renderer.setClearColor(0x000000, 1); renderer.clear();
+    const swapped = [];
+    model.traverse((o) => { if (o.isMesh) { swapped.push([o, o.material, o.visible]); o.material = depthMat;
+      if (o.userData.fixedMat && swapped[swapped.length - 1][1].transmission > 0) o.visible = false; } });
+    const dirs = [];
+    for (let i = 0; i < AREA.samples; i++) {          // the soft box on the right
+      const t = (i + 0.5) / AREA.samples;
+      const az = baseAz + THREE.MathUtils.degToRad(AREA.spreadAz) * Math.sqrt(t) * Math.cos(i * 2.39996);
+      const el = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(AREA.elevMin, AREA.elevMax, 0.5 + 0.5 * Math.sqrt(t) * Math.sin(i * 2.39996)));
+      dirs.push([new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)), (1 - AREA.skyWeight) / AREA.samples]);
+    }
+    for (let i = 0; i < AREA.sky; i++) {              // the room / sky: cosine-weighted dome
+      const t = (i + 0.5) / AREA.sky, r = Math.sqrt(t), a = i * 2.39996;
+      const d = new THREE.Vector3(r * Math.cos(a), Math.sqrt(Math.max(0.02, 1 - t)), r * Math.sin(a));
+      dirs.push([d.normalize(), AREA.skyWeight / AREA.sky]);
+    }
+    for (const [dir, w] of dirs) {
+      lightCam.position.copy(c).addScaledVector(dir, span * 5);
+      if (Math.abs(dir.y) > 0.97) lightCam.up.set(0, 0, 1); else lightCam.up.set(0, 1, 0);
+      lightCam.lookAt(c); lightCam.updateMatrixWorld(); lightCam.updateProjectionMatrix();
+      renderer.setRenderTarget(depthRT); renderer.setClearColor(0xffffff, 1); renderer.clear();
+      renderer.render(model, lightCam);
+      acc.material.uniforms.lightVP.value.multiplyMatrices(lightCam.projectionMatrix, lightCam.matrixWorldInverse);
+      acc.material.uniforms.w.value = w;
+      renderer.setRenderTarget(accRT); acc.render(renderer);
+    }
+    swapped.forEach(([o, m, v]) => { o.material = m; o.visible = v; });
+    {
+      const tmp = new THREE.WebGLRenderTarget(AREA.res, AREA.res, { type: THREE.HalfFloatType });
+      for (let k = 0; k < 2; k++) {
+        blurH.material.uniforms.tDiffuse.value = accRT.texture; blurH.material.uniforms.h.value = 1.6 / AREA.res;
+        renderer.setRenderTarget(tmp); renderer.clear(); blurH.render(renderer);
+        blurV.material.uniforms.tDiffuse.value = tmp.texture; blurV.material.uniforms.v.value = 1.6 / AREA.res;
+        renderer.setRenderTarget(accRT); renderer.clear(); blurV.render(renderer);
+      }
+      tmp.dispose();
+    }
+    renderer.autoClear = prevAutoClear;
+    renderer.setRenderTarget(prevTarget); renderer.setClearColor(clear, clearA);
+    depthRT.dispose(); depthMat.dispose(); acc.dispose();
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(S, S),
+      new THREE.ShaderMaterial({
+        uniforms: { map: { value: accRT.texture }, opacity: { value: AREA.opacity }, color: { value: new THREE.Color(AREA.color) } },
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: `uniform sampler2D map; uniform float opacity; uniform vec3 color; varying vec2 vUv;
+          void main(){
+            float s = texture2D(map, vUv).r;
+            float a = pow(clamp(s, 0.0, 1.0), 0.85) * opacity * smoothstep(0.5, 0.42, max(abs(vUv.x - 0.5), abs(vUv.y - 0.5)));
+            gl_FragColor = vec4(color, a);
+          }`,
+        transparent: true, depthWrite: false,
+      }));
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.set(c.x, groundY + span * 0.0004, c.z);
+    plane.renderOrder = -1;
+    plane.name = 'areaShadow';
+    group.add(plane);
+    requestRender();
+    return { plane, dispose(){ accRT.dispose(); } };
+  }
+
+  function buildContactShadow(group, model, size, height, opts = null){
+    const C = Object.assign({}, CONTACT, opts || {});
+    const RES = 512;
+    const rt = new THREE.WebGLRenderTarget(RES, RES); rt.texture.generateMipmaps = false;
+    const rtBlur = new THREE.WebGLRenderTarget(RES, RES); rtBlur.texture.generateMipmaps = false;
+    const plane = new THREE.Mesh(
+      new THREE.PlaneGeometry(size, size).rotateX(Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: rt.texture, transparent: true, opacity: C.opacity,
+        depthWrite: false, color: C.color, toneMapped: false })
+    );
+    plane.material.map.colorSpace = THREE.NoColorSpace;
+    plane.scale.y = -1; // seen from below then flipped back
+    plane.renderOrder = -1;
+    plane.position.set(size * C.shift[0], 0.002, size * C.shift[1]);
+    plane.name = 'contactShadow';
+    const cam = new THREE.OrthographicCamera(-size / 2, size / 2, size / 2, -size / 2, 0, height);
+    cam.rotation.x = Math.PI / 2; // looking straight up
+    group.add(plane); group.add(cam);
+    function blur(amount){
+      blurH.material.uniforms.tDiffuse.value = rt.texture;
+      blurH.material.uniforms.h.value = amount / 256;
+      renderer.setRenderTarget(rtBlur); blurH.render(renderer);
+      blurV.material.uniforms.tDiffuse.value = rtBlur.texture;
+      blurV.material.uniforms.v.value = amount / 256;
+      renderer.setRenderTarget(rt); blurV.render(renderer);
+    }
+    function render(){
+      group.updateMatrixWorld(true);
+      const swapped = [];
+      model.traverse((o) => {
+        if (!o.isMesh || !o.visible) return;
+        if (o.material && o.material.transmission > 0) { swapped.push([o, o.material, true]); o.visible = false; return; }
+        swapped.push([o, o.material, false]); o.material = contactDepthMat;
+      });
+      const clear = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
+      const prevTarget = renderer.getRenderTarget();
+      renderer.setClearColor(0x000000, 0);
+      renderer.setRenderTarget(rt); renderer.clear();
+      renderer.render(model, cam);
+      swapped.forEach(([o, m, hid]) => { o.material = m; if (hid) o.visible = true; });
+      blur(C.blur); blur(C.wide); blur(C.blur * 0.5);
+      renderer.setRenderTarget(prevTarget);
+      renderer.setClearColor(clear, alpha);
+      requestRender();
+    }
+    render();
+    return { plane, render, dispose(){ rt.dispose(); rtBlur.dispose(); } };
+  }
+
   const BLOCK_SINK = 3;
   // A clean prism around a group of pieces: the plan-view convex outline,
   // simplified (corners closer than 15 cm merged, near-straight turns
@@ -1367,7 +1774,7 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
     g.computeVertexNormals();
     return g;
   }
-  function loadRig(glbPath, clipNormal = DEFAULT_CLIP_NORMAL, extraGlbPath = null, excludeMeshes = null, terrainMeshes = null, edgelessMeshes = null, blockGroups = null, section = null, noCapMeshes = null) {
+  function loadRig(glbPath, clipNormal = DEFAULT_CLIP_NORMAL, extraGlbPath = null, excludeMeshes = null, terrainMeshes = null, edgelessMeshes = null, blockGroups = null, section = null, noCapMeshes = null, bake = null) {
     return (async () => {
       const gltf = await loader.loadAsync(glbPath);
       const model = gltf.scene;
@@ -1451,7 +1858,11 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
             // MeshStandardMaterial — physical material's extra energy-conserving
             // specular lobe reads as glossy/"brillant" next to the other meshes
             // even with identical roughness, so swap it back to Standard
-            if (child.material.isMeshPhysicalMaterial) {
+            // baked « maquette » light (Blender): the export's base-color
+            // texture already holds light, shadows and creases — shown as
+            // is (unlit) in the maquette tint, a live material otherwise
+            const bakedMap = bake && bake.glb && child.material.map ? child.material.map : null;
+            if (child.material.isMeshPhysicalMaterial || bakedMap) {
               // keep the export's side setting: a fresh material defaults to
               // FrontSide, which hid every downward-wound face of a
               // double-sided export (Oberaletsch's roofs read as open boxes)
@@ -1462,6 +1873,7 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
             child.material.roughness = style.roughness;
             child.material.metalness = 0;
             child.material.envMapIntensity = style.envMapIntensity;
+            applyGrain(child.material, style.grain);
             // some exports carry per-vertex colors (COLOR_0) that would tint
             // over the site's own uniform model color
             child.material.vertexColors = false;
@@ -1474,9 +1886,26 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
             child.material.polygonOffset = true;
             child.material.polygonOffsetFactor = 1;
             child.material.polygonOffsetUnits = 1;
+            if (bakedMap) {
+              const bm = new THREE.MeshBasicMaterial({ map: bakedMap, side: THREE.FrontSide, toneMapped: false, // back faces were never lit in the bake (dark stripes in the section view)
+                polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, clipShadows: true });
+              applyGrain(bm, 0.05);
+              child.userData.liveMat = child.material;
+              child.userData.bakedMat = bm;
+              if (maquetteTint()) child.material = bm;
+            }
             // "Transparent plastic" meshes stay in the model for edge
             // extraction below but never render their own surface
             if (child.material.name === 'Transparent plastic') child.visible = false;
+            // per-project real materials for some pieces (projects.js
+            // `materials: { meshName: 'plexi' | 'cuivre' }`), never re-tinted
+            const special = bake && bake.materials && bake.materials[child.name];
+            if (special) {
+              child.material = specialMaterial(special, child.material);
+              child.userData.fixedMat = true;
+              child.visible = true;
+              child.castShadow = special !== 'plexi';
+            }
           }
         });
 
@@ -1493,6 +1922,25 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
         model.position.z -= center.z;
         model.position.y -= box.min.y;
         group.add(model);
+        // soft contact shadow under every model (the baked ground shadow
+        // from Blender is no longer used: too uneven)
+        // cast shadow baked in Blender with the same key light as the model
+        // (shadow only), plus a tight contact shadow at the foot
+        const footprint = box.getSize(new THREE.Vector3());
+        let bakedGround = null;
+        // (baked cast shadow switched off for now: not convincing yet)
+        if (bake && bake.ground && bake.useGround) {
+          bakedGround = buildBakedGround(bake.ground, Math.max(footprint.x, footprint.y, footprint.z) * 4);
+          group.add(bakedGround);
+        }
+        // two ground shadows: the whole model, and the model cut by the
+        // section plane (shown in the section view)
+        const areaShadow = buildAreaShadow(group, model, footprint, SHADOW_DIR);
+        const areaShadowCut = buildAreaShadow(group, model, footprint, SHADOW_DIR, [clipPlane]);
+        areaShadowCut.plane.visible = false;
+        const contactShadow = buildContactShadow(group, model,
+          Math.max(footprint.x, footprint.z) * 2.2, Math.max(footprint.y, 1e-3) * CONTACT.height,
+          null);
 
         const fitBox = new THREE.Box3().setFromObject(model);
         const sphere = new THREE.Sphere();
@@ -1539,8 +1987,8 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
         model.traverse((child) => { if (child.isMesh) sectionMeshes.push(child); });
 
         const sectionCap = sectionMesh
-          ? precomputedSectionCap(sectionMesh, model, clipPlane, maxDim * 0.0002, 0xdcbc85)
-          : buildSectionCap(sectionMeshes.filter((mesh) => !isOpenTerrain(mesh) && !(noCapMeshes && noCapMeshes.includes(mesh.name))), clipPlane, maxDim * 2.2, 0xb4864f);
+          ? precomputedSectionCap(sectionMesh, model, clipPlane, maxDim * 0.0002, 0x2b2a28)
+          : buildSectionCap(sectionMeshes.filter((mesh) => !isOpenTerrain(mesh) && !(noCapMeshes && noCapMeshes.includes(mesh.name))), clipPlane, maxDim * 2.2, 0x2b2a28);
         sectionCap.visible = false;
         group.add(sectionCap);
 
@@ -1723,7 +2171,7 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
 
         return {
           group, model, sectionMeshes, sectionCap, clippedOutlineMesh,
-          cutBoundaryEdges, innerEdges, glassEdges, clipPlane,
+          cutBoundaryEdges, innerEdges, glassEdges, clipPlane, bakedGround, contactShadow, areaShadow, areaShadowCut,
           fitDistance, fitCenter: sphere.center.clone(),
           maxDim,
           edgesFor: (list) => buildEdges(list, 1),
@@ -1783,6 +2231,7 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
       cfg.creditHtml + (cfg.creditMeta ? '<br><span class="credit-meta">' + cfg.creditMeta + '</span>' : '')
       + (cfg.text ? '<button type="button" class="credit-more" aria-expanded="false">+ info</button><span class="credit-text">' + cfg.text + '</span>' : '');
     document.getElementById('plans-menu').style.display = cfg.hasPlans ? '' : 'none';
+    requestAnimationFrame(placePlansLink);
     if (cfg.hasPlans) window.loadProjectPlans(slug);
     document.getElementById('viewer-pending').hidden = !!cfg.glb;
     // each project only shows its own plans in the dropdown — the group
@@ -1917,7 +2366,7 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
     } else {
       flyTo(pos, rig.fitCenter);
     }
-    fitShadow(keyLight, rig.fitCenter, rig.maxDim / 2);
+    shadowLights.forEach((l) => fitShadow(l, rig.fitCenter, rig.maxDim / 2));
   }
 
   // ---------- project switching, with the character-select slide ----------
@@ -1931,7 +2380,7 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
   async function getRig(slug){
     if (rigCache.has(slug)) return rigCache.get(slug);
     const cfg = PROJECTS[slug];
-    const rig = cfg.glb ? await loadRig(cfg.glb, cfg.clipNormal, null, cfg.excludeMeshes, cfg.terrainMeshes, cfg.edgelessMeshes, cfg.blockGroups, cfg.section, cfg.noCapMeshes) : buildPlaceholderRig(cfg.clipNormal);
+    const rig = cfg.glb ? await loadRig(cfg.bake ? cfg.bake.glb : cfg.glb, cfg.clipNormal, null, cfg.excludeMeshes, cfg.terrainMeshes, cfg.edgelessMeshes, cfg.blockGroups, cfg.section, cfg.noCapMeshes, (cfg.bake || cfg.materials) ? { ...(cfg.bake || {}), materials: cfg.materials } : null) : buildPlaceholderRig(cfg.clipNormal);
     rigCache.set(slug, rig);
     return rig;
   }
@@ -1939,6 +2388,7 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
   async function switchProject(slug, { direction = 1, animate = true, duration = 750 } = {}) {
     if (switching || slug === currentSlug && currentRig) return;
     switching = true;
+    if (typeof hideRender === 'function') hideRender();
 
     const newRig = await getRig(slug);
     // a cached rig may have loaded under a since-changed tint choice
@@ -2013,7 +2463,7 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
       controls.minDistance = currentDistance * 0.25;
       controls.maxDistance = currentDistance * 3;
       // the group is scaled about the origin, so its world-space center scales too
-      fitShadow(keyLight, newRig.fitCenter.clone().multiplyScalar(scaleCorrection), newRig.maxDim * scaleCorrection / 2);
+      shadowLights.forEach((l) => fitShadow(l, newRig.fitCenter.clone().multiplyScalar(scaleCorrection), newRig.maxDim * scaleCorrection / 2));
     } else {
       scene.add(newRig.group);
       newRig.group.visible = true;
@@ -2025,6 +2475,7 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
 
     currentRig = newRig;
     currentSlug = slug;
+    applySceneLight();
     outlinePass.selectedObjects = [currentRig.model];
     applyProjectUI(slug);
     switching = false;
@@ -2097,7 +2548,91 @@ try { document.documentElement.dataset.theme = (!EMBED && localStorage.getItem('
     requestSteps(e.key === 'ArrowRight' ? 1 : -1, 1);
   });
 
+  // ---------- réglages du rendu maquette (?reglages) ----------
+  // Curseurs en direct sur la lumière précalculée, plus ceux du prochain
+  // précalcul Blender (soleil, ciel) qui ne font que noter la valeur.
+  if (new URLSearchParams(location.search).has('reglages')) {
+    const LIVE = [
+      ['exposition', 'Exposition', 0.5, 1.5, 0.01, (v) => { LOOK.uExposure.value = v; }],
+      ['chaleur', 'Chaleur de la lumière', 0, 1.5, 0.01, (v) => { LOOK.uWarm.value = v; }],
+      ['contraste', 'Contraste', 0.7, 1.6, 0.01, (v) => { LOOK.uContrast.value = v; }],
+      ['saturation', 'Saturation', 0, 2, 0.01, (v) => { LOOK.uSat.value = v; }],
+      ['grain', 'Grain du carton', 0, 0.15, 0.005, (v) => { BAKED_GRAIN.value = v; }],
+      ['ombre', 'Force de l’ombre au sol', 0, 2.5, 0.01, (v) => { GROUND_LOOK.strength.value = v; }],
+      ['ombreChaleur', 'Chaleur de l’ombre', 0, 1, 0.01, (v) => { GROUND_LOOK.warm.value = v; }],
+      ['fondClarte', 'Fond : clarté', 60, 100, 0.5, () => applyBackground()],
+      ['fondChaleur', 'Fond : chaleur', -1, 1, 0.01, () => applyBackground()],
+      ['fondDegrade', 'Fond : dégradé', 0, 1, 0.01, () => applyBackground()],
+    ];
+    // page background from the three « fond » sliders (or the colour picker)
+    const BG_DEFAULTS = { fondClarte: 91.5, fondChaleur: 0.35, fondDegrade: 0.35 };
+    function applyBackground(){
+      const L = values.fondClarte, w = values.fondChaleur, g = values.fondDegrade;
+      const tint = (l) => `hsl(${w >= 0 ? 36 : 215} ${Math.round(Math.abs(w) * 28)}% ${l}%)`;
+      const base = values.fondCouleur || tint(L);
+      document.documentElement.style.setProperty('--bg', base);
+      document.documentElement.style.setProperty('--bg-2', values.fondCouleur || tint(L - 3));
+      document.body.style.background = values.fondCouleur ? base
+        : `linear-gradient(180deg, ${tint(Math.min(100, L + 3 * g))} 0%, ${tint(L)} 55%, ${tint(L - 8 * g)} 100%)`;
+      document.body.classList.add('look-bg');
+    }
+    const BAKE = [
+      ['soleilHauteur', 'Hauteur du soleil (°)', 15, 80, 1, 48],
+      ['soleilDirection', 'Direction du soleil (°)', -180, 180, 1, -100],
+      ['soleilDouceur', 'Douceur de l’ombre (°)', 2, 45, 1, 22],
+      ['soleilChaleur', 'Teinte du soleil (chaud)', 0, 1, 0.01, 0.6],
+      ['ciel', 'Lumière du ciel', 0.1, 1.5, 0.01, 0.5],
+    ];
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem('archivir-reglages') || '{}'); } catch (e) {}
+    const values = {};
+    const panel = document.createElement('div');
+    panel.className = 'look-panel';
+    const row = (key, label, min, max, step, val) =>
+      `<label class="look-row"><span>${label}</span><input type="range" data-k="${key}" min="${min}" max="${max}" step="${step}" value="${val}"><output>${val}</output></label>`;
+    values.fondCouleur = saved.fondCouleur || '';
+    panel.innerHTML = '<h3>Réglages du rendu</h3><p class="look-hint">En direct</p>'
+      + LIVE.map(([k, l, a, b, st]) => { values[k] = saved[k] ?? LOOK_DEFAULTS[k] ?? BG_DEFAULTS[k]; return row(k, l, a, b, st, values[k]); }).join('')
+      + `<label class="look-row"><span>Fond : couleur exacte (remplace les curseurs)</span><input type="color" data-k="fondCouleur" value="${saved.fondCouleur || '#ece7df'}"><output><button type="button" data-a="nocolor" title="Revenir aux curseurs">×</button></output></label>`
+      + '<p class="look-hint">Au prochain précalcul Blender (pas d’aperçu)</p>'
+      + BAKE.map(([k, l, a, b, st, d]) => { values[k] = saved[k] ?? d; return row(k, l, a, b, st, values[k]); }).join('')
+      + '<div class="look-actions"><button type="button" data-a="copy">Copier les réglages</button><button type="button" data-a="reset">Réinitialiser</button></div>'
+      + '<p class="look-msg" aria-live="polite"></p>';
+    document.body.appendChild(panel);
+    const apply = (k, v) => {
+      const live = LIVE.find((r) => r[0] === k);
+      if (live) live[5](v);
+      if (k === 'fondCouleur') applyBackground();
+      requestRender();
+    };
+    Object.entries(values).forEach(([k, v]) => apply(k, v));
+    const store = () => { try { localStorage.setItem('archivir-reglages', JSON.stringify(values)); } catch (e) {} };
+    panel.addEventListener('input', (e) => {
+      const k = e.target.dataset.k; if (!k) return;
+      const v = e.target.type === 'color' ? e.target.value : parseFloat(e.target.value);
+      values[k] = v;
+      const out = e.target.nextElementSibling; if (out && e.target.type !== 'color') out.textContent = v;
+      apply(k, v); store();
+    });
+    // keys typed in the panel shouldn't switch projects (← →)
+    panel.addEventListener('keydown', (e) => e.stopPropagation());
+    panel.addEventListener('click', async (e) => {
+      const a = e.target.dataset.a; if (!a) return;
+      const msg = panel.querySelector('.look-msg');
+      if (a === 'nocolor') { values.fondCouleur = ''; store(); applyBackground(); return; }
+      if (a === 'copy') {
+        const txt = JSON.stringify(values);
+        try { await navigator.clipboard.writeText(txt); msg.textContent = 'Copié : colle-le dans la conversation.'; }
+        catch (err) { msg.textContent = txt; }
+      } else {
+        try { localStorage.removeItem('archivir-reglages'); } catch (err) {}
+        location.reload();
+      }
+    });
+  }
+
   // ---------- initial load ----------
+  applySceneLight();
   const initialSlug = slugFromUrl();
   // ?variante=prix1 opens a competition page straight on that prize
   // (links from the index); ignored if the project has no such variant

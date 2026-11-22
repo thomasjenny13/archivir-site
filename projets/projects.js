@@ -15,6 +15,8 @@
 export const PROJECTS = {
   pavillon: {
     glb: 'pavillon cueno_aldo rossi/pavillon.glb',
+    // lumière « maquette » précalculée dans Blender (working/archivir-render/bake)
+    bake: { glb: 'pavillon cueno_aldo rossi/pavillon-maquette.glb', ground: 'pavillon cueno_aldo rossi/pavillon-sol.png' },
     title: 'Monument de la Résistance — Archivir',
     creditHtml: '<strong>Monument de la Résistance</strong>Aldo Rossi',
     creditMeta: '1962 · Coni · Mémoriel · Concours',
@@ -31,6 +33,10 @@ export const PROJECTS = {
   },
   haus: {
     glb: 'jan kinsbergen/haus am see/has.glb',
+    // vraies matières : vitrages en plexiglas, tirants métalliques en cuivre
+    // (les tirants sont extraits de has.001 au précalcul Blender : splitThin)
+    materials: { 'has': 'plexi', 'tirants': 'cuivre' },
+    splitThin: 'has.001',
     title: 'Haus am See — Archivir',
     creditHtml: '<strong>Haus am See</strong><a class="credit-author" href="https://jankinsbergen.ch/" target="_blank" rel="noopener noreferrer">Jan Kinsbergen</a>',
     creditMeta: '2017 · Wollerau (SZ)',

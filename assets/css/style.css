@@ -549,6 +549,45 @@ a:focus-visible{ outline: 1px solid var(--blue); outline-offset: 4px; }
   background: color-mix(in srgb, var(--rose-gold) 20%, transparent);
 }
 .paint-fab{ bottom: 208px; display: none; } /* "peinture céramique" mode disabled for now */
+/* AI photo render: takes the free slot above export (paint is hidden) */
+.render-fab{ bottom: 208px; }
+.render-fab[hidden]{ display: none; }
+.render-fab.active{
+  color: var(--rose-gold);
+  border-color: var(--rose-gold-deep);
+  background: color-mix(in srgb, var(--rose-gold) 20%, transparent);
+}
+.render-fab.busy{ color: var(--rose-gold); cursor: progress; }
+.render-fab.busy::after{
+  content: ""; position: absolute; inset: -4px;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  border-top-color: var(--rose-gold);
+  animation: render-spin 0.9s linear infinite;
+}
+@keyframes render-spin{ to{ transform: rotate(360deg); } }
+.ai-render{
+  position: absolute; inset: 0; z-index: 2;
+  pointer-events: none; /* touches go through to the 3D, which dismisses it */
+  opacity: 0;
+  transition: opacity .35s ease;
+}
+.ai-render.shown{ opacity: 1; }
+.ai-render img{ display: block; width: 100%; height: 100%; object-fit: cover; }
+.ai-render.note-only img{ display: none; }
+.ai-render-note{
+  display: none;
+  position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%);
+  margin: 0; padding: 8px 14px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: color-mix(in srgb, var(--bg-2) 92%, transparent);
+  color: var(--ink-soft); font-size: .85rem;
+}
+.ai-render.note-only .ai-render-note{ display: block; }
+@media (prefers-reduced-motion: reduce){
+  .ai-render{ transition: none; }
+  .render-fab.busy::after{ animation-duration: 3s; }
+}
 .paint-fab.active{
   color: var(--rose-gold);
   border-color: var(--rose-gold-deep);
@@ -1126,3 +1165,128 @@ html[data-theme="dark"] .maplibregl-ctrl-attrib-button{ filter: invert(1); }
   backdrop-filter: blur(6px);
 }
 .embed .embed-badge:hover{ border-color: var(--rose-gold-deep); color: var(--rose-gold); }
+
+/* réglages du rendu maquette (?reglages) */
+.look-panel{
+  position: fixed; top: 64px; left: 16px; z-index: 50;
+  width: 280px; max-height: calc(100vh - 88px); overflow-y: auto;
+  padding: 14px 16px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-2) 94%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--ink-soft); font-size: .8rem;
+}
+.look-panel h3{ margin: 0 0 4px; font-size: .9rem; color: var(--ink, inherit); }
+.look-hint{ margin: 12px 0 4px; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
+.look-row{ display: grid; grid-template-columns: 1fr 44px; gap: 2px 8px; align-items: center; margin: 6px 0; }
+.look-row span{ grid-column: 1 / -1; }
+.look-row input[type=range]{ width: 100%; accent-color: var(--rose-gold); }
+.look-row input[type=color]{ width: 100%; height: 26px; border: 0; background: none; padding: 0; }
+.look-row output{ text-align: right; font-variant-numeric: tabular-nums; }
+.look-actions{ display: flex; gap: 8px; margin-top: 12px; }
+.look-actions button{
+  flex: 1; padding: 7px 8px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: inherit; font: inherit;
+}
+.look-actions button:first-child{ border-color: var(--rose-gold-deep); color: var(--rose-gold); }
+.look-msg{ margin: 8px 0 0; font-size: .75rem; word-break: break-all; }
+@media (max-width: 640px){ .look-panel{ left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 50vh; } }
+
+/* modes nuit désactivés (thème sombre ☾ et maquette noire ⌂) */
+#theme-toggle, #tint-toggle{ display: none !important; }
+
+/* désactivés pour l’instant : vue axonométrique et téléchargement du dessin */
+#axo-toggle, .export-menu{ display: none !important; }
+
+/* plans : un petit lien texte « Plans ↗ » en bas à gauche, au-dessus du
+   texte du projet (la position verticale est calée en JS sur le crédit) */
+.plans-menu{ left: 24px; right: auto; bottom: 96px; padding: 0; }
+.plans-menu-toggle{
+  width: auto; height: auto; padding: 2px 0;
+  border: 0; border-radius: 0; background: none; backdrop-filter: none;
+  font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.06em; text-transform: lowercase;
+  color: var(--ink-soft);
+  border-bottom: 1px solid transparent;
+}
+.plans-menu-toggle:hover, .plans-menu-toggle[aria-expanded="true"]{ color: var(--rose-gold); border-bottom-color: var(--rose-gold-deep); }
+.plans-arrow{ display: inline-block; transition: transform .2s ease; }
+.plans-menu-toggle:hover .plans-arrow{ transform: translate(2px, -2px); }
+@media (min-width: 641px){ .plans-dropdown{ left: 0; right: auto; bottom: 28px; } }
+@media (max-width: 640px){
+  .plans-menu{ left: 16px; right: auto; }
+  .plans-menu-toggle{ width: auto; height: auto; font-size: 0.7rem; }
+}
+
+/* fond réglé depuis ?reglages : la texture de page s'efface derrière */
+body.look-bg::before{ display: none; }
+.look-row output button{ border: 0; background: none; color: inherit; cursor: pointer; font: inherit; }
+
+/* ---------- noir et blanc : plus aucune couleur d'accent ----------
+   Les accents (or rose, bleu, rose vif) et les tons chauds deviennent
+   des gris neutres et du noir, sur tout le site. */
+:root, :root[data-theme="light"]{
+  --bg: #EDEDED;
+  --bg-2: #E4E4E4;
+  --ink: #111111;
+  --ink-soft: #4D4D4D;
+  --ink-faint: #8A8A8A;
+  --rose-gold: #111111;
+  --rose-gold-deep: #555555;
+  --blue: #111111;
+  --blue-deep: #333333;
+  --pink: #111111;
+  --pink-deep: #333333;
+  --line: #D2D2D2;
+}
+[data-theme="light"] body::before{
+  background-image: linear-gradient(160deg, #F4F4F4 0%, #EDEDED 55%, #E2E2E2 100%);
+}
+
+.cut-fab{ display: flex; align-items: center; justify-content: center; padding: 0; }
+
+/* ---------- menu unique déroulant (Index / Visualisation 3D / Carte) ----------
+   remplace les trois liens centrés ; posé à droite du bandeau */
+.site-nav{ display: none; }
+.site-menu{ position: relative; margin-left: auto; }
+.site-menu-toggle{
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 2px;
+  border: 0; background: none; cursor: pointer;
+  font-family: var(--title); font-size: 1rem; font-weight: 700; text-transform: lowercase;
+  color: var(--ink);
+}
+.site-menu-caret{ font-size: .7rem; transition: transform .2s ease; }
+.site-menu-toggle[aria-expanded="true"] .site-menu-caret{ transform: rotate(180deg); }
+.site-menu-list{
+  position: absolute; right: 0; top: calc(100% + 8px);
+  min-width: 190px;
+  display: flex; flex-direction: column;
+  padding: 6px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: color-mix(in srgb, var(--bg) 96%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 28px rgba(0,0,0,0.12);
+}
+.site-menu-list[hidden]{ display: none; }
+.site-menu-list a{
+  padding: 8px 12px; border-radius: 6px;
+  font-family: var(--title); font-weight: 700; font-size: .95rem; text-transform: lowercase;
+  color: var(--ink-soft); text-decoration: none;
+}
+.site-menu-list a:hover{ background: var(--bg-2); color: var(--ink); }
+.site-menu-list a.is-active{ color: var(--ink); }
+.site-menu-list a.is-active::before{ content: "— "; }
+@media (max-width: 640px){ .site-menu-toggle{ font-size: .9rem; } }
+
+/* boussole F / R / B / L : sans disque plein ni contour, juste les lettres
+   et la croix fine ; au survol la lettre se renforce */
+.compass{ border: none; background: none; backdrop-filter: none; border-radius: 0; overflow: visible; }
+.compass::before, .compass::after{ opacity: .7; }
+.compass-pt{ color: var(--ink-soft); font-size: .66rem; }
+.compass-pt:hover{ background: none; color: var(--ink); font-weight: 700; }
+/* boussole à la taille du bouton de coupe (48 px, 40 px sur téléphone) */
+.compass{ width: 48px; height: 48px; top: 72px; right: 28px; }
+.compass-pt{ font-size: .6rem; }
+.compass-n{ padding-top: 2px; } .compass-s{ padding-bottom: 2px; }
+.compass-e{ padding-right: 3px; } .compass-o{ padding-left: 3px; }
+@media (max-width: 640px){ .compass{ width: 40px; height: 40px; right: 18px; } }
