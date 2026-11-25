@@ -993,8 +993,13 @@ if (uLook > 0.5) {
     requestRender();
   }
 
+  // The half-float target would keep lit values above 1, which swallow the thin
+  // lines when MSAA resolves: clamp them per sample, as an 8-bit target would.
+  THREE.ShaderChunk.opaque_fragment =
+    'outgoingLight = min( outgoingLight, vec3( 1.0 ) );\n' + THREE.ShaderChunk.opaque_fragment;
   const composerTarget = new THREE.WebGLRenderTarget(container.clientWidth, container.clientHeight, {
     stencilBuffer: true,
+    type: THREE.HalfFloatType, // 8 bits were too coarse to divide alpha out of the soft shadow
     samples: 4,
   });
   const composer = new EffectComposer(renderer, composerTarget);
@@ -1015,7 +1020,18 @@ if (uLook > 0.5) {
   outlinePass.enabled = !paintMode;
   const fxaaPass = new ShaderPass(FXAAShader);
   composer.addPass(fxaaPass);
+  // The canvas is transparent, so anti-aliased edge pixels hold colour x alpha.
+  // Tone-mapping and sRGB-encoding that product makes it too bright and left a
+  // white fringe around the model: divide alpha out first, multiply it back after.
+  const alphaPass = (expr) => new ShaderPass({
+    uniforms: { tDiffuse: { value: null } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+      void main(){ vec4 c = texture2D(tDiffuse, vUv); c.a = clamp(c.a, 0.0, 1.0); gl_FragColor = vec4(${expr}, c.a); }`,
+  });
+  composer.addPass(alphaPass('c.a > 0.0 ? min(c.rgb / c.a, vec3(1.0)) : vec3(0.0)'));
   composer.addPass(new OutputPass());
+  composer.addPass(alphaPass('c.rgb * c.a'));
 
   // the composer/outline render targets above are created at CSS-pixel
   // size; without this they stay under-resolved relative to the
@@ -1052,7 +1068,7 @@ if (uLook > 0.5) {
     outlinePass.visibleEdgeColor.set(style.edgeColor);
     outlinePass.hiddenEdgeColor.set(style.edgeColor);
     if (!currentRig) return;
-    currentRig.cutBoundaryEdges.material.color.set(style.edgeColor);
+    currentRig.cutBoundaryEdges.material.color.set(0x2b2a28); // same as the cut faces, no pale line around them
     currentRig.cutBoundaryEdges.material.linewidth = style.lineWidth;
     currentRig.innerEdges.material.color.set(style.edgeColor);
     currentRig.innerEdges.material.linewidth = style.lineWidth;
@@ -1086,7 +1102,7 @@ if (uLook > 0.5) {
     }
     if (rig.bakedGround) rig.bakedGround.visible = maquetteTint();
     if (rig.cutBoundaryEdges) {
-      rig.cutBoundaryEdges.material.color.set(style.edgeColor);
+      rig.cutBoundaryEdges.material.color.set(0x2b2a28); // same as the cut faces, no pale line around them
       rig.cutBoundaryEdges.material.linewidth = style.lineWidth;
     }
     if (rig.innerEdges) {
@@ -1806,9 +1822,11 @@ if (uLook > 0.5) {
       let sectionMesh = null;
       const sectionOnly = [];
       if (section) {
+        // (the Blender bake drops them: read them from the original file)
+        const src = section.glb && bake ? await loader.loadAsync(section.glb) : gltf;
         const detached = (name) => {
-          const i = gltf.parser.json.nodes.findIndex((n) => n.name === name);
-          return i < 0 ? null : gltf.parser.getDependency('node', i);
+          const i = src.parser.json.nodes.findIndex((n) => n.name === name);
+          return i < 0 ? null : src.parser.getDependency('node', i);
         };
         sectionMesh = await detached(section.cap);
         for (const name of section.only || []) {
@@ -1887,7 +1905,7 @@ if (uLook > 0.5) {
             child.material.polygonOffsetFactor = 1;
             child.material.polygonOffsetUnits = 1;
             if (bakedMap) {
-              const bm = new THREE.MeshBasicMaterial({ map: bakedMap, side: THREE.FrontSide, toneMapped: false, // back faces were never lit in the bake (dark stripes in the section view)
+              const bm = new THREE.MeshBasicMaterial({ map: bakedMap, side: child.userData.feuille || child.parent?.userData.feuille ? THREE.DoubleSide : THREE.FrontSide, toneMapped: false, // back faces were never lit in the bake (dark stripes in the section view)
                 polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, clipShadows: true });
               applyGrain(bm, 0.05);
               child.userData.liveMat = child.material;
@@ -1913,9 +1931,15 @@ if (uLook > 0.5) {
         // a competition entry's added volume would shift the combined box,
         // and the same building would jump sideways or up/down when
         // switching between Existant and a prize variant
+        // a baked variant is one file holding base + extension: set its
+        // extension pieces (bake.extra) aside the same way
+        const aside = [];
+        if (bake && bake.extra) model.traverse((child) => { if (bake.extra.includes(child.name)) aside.push([child.parent, child]); });
+        aside.forEach(([parent, child]) => parent.remove(child));
         if (extraScene) model.remove(extraScene);
         const box = new THREE.Box3().setFromObject(model);
         if (extraScene) model.add(extraScene);
+        aside.forEach(([parent, child]) => parent.add(child));
         const center = new THREE.Vector3();
         box.getCenter(center);
         model.position.x -= center.x;
@@ -2009,7 +2033,7 @@ if (uLook > 0.5) {
         );
         const cutBoundaryEdges = new LineSegments2(
           cutEdgeGeom,
-          new LineMaterial({ color: tintStyle().edgeColor, linewidth: tintStyle().lineWidth, worldUnits: false })
+          new LineMaterial({ color: 0x2b2a28, linewidth: tintStyle().lineWidth, worldUnits: false })
         );
         cutBoundaryEdges.material.resolution.set(container.clientWidth * renderer.getPixelRatio(), container.clientHeight * renderer.getPixelRatio());
         cutBoundaryEdges.visible = false;
@@ -2155,6 +2179,13 @@ if (uLook > 0.5) {
         }
 
         const innerEdges = buildEdges(solidMeshes, 1);
+        // hairlines may only darken what is under them (min): a fixed grey
+        // looked like a pale line wherever the model is in shadow
+        Object.assign(innerEdges.material, {
+          transparent: true, depthWrite: false, blending: THREE.CustomBlending,
+          blendEquation: THREE.MinEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+          blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+        });
         const glassEdges = buildEdges(glassMeshes, GLASS_EDGE_SCALE);
 
         // what stays in a custom section view gets its own lines and framing
@@ -2303,7 +2334,9 @@ if (uLook > 0.5) {
     // project demolishes) through its own excludeMeshes
     const v = cfg.variants[variantKey];
     const exclude = [...(cfg.excludeMeshes || []), ...(v.excludeMeshes || [])];
-    const rig = await loadRig(cfg.glb, cfg.clipNormal, v.glb, exclude, cfg.terrainMeshes, cfg.edgelessMeshes, cfg.blockGroups, cfg.section, cfg.noCapMeshes);
+    const rig = v.bake
+      ? await loadRig(v.bake.glb, cfg.clipNormal, null, exclude, cfg.terrainMeshes, cfg.edgelessMeshes, cfg.blockGroups, cfg.section, cfg.noCapMeshes, v.bake)
+      : await loadRig(cfg.glb, cfg.clipNormal, v.glb, exclude, cfg.terrainMeshes, cfg.edgelessMeshes, cfg.blockGroups, cfg.section, cfg.noCapMeshes);
     variantRigCache.set(key, rig);
     return rig;
   }

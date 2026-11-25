@@ -16,7 +16,7 @@ export const PROJECTS = {
   pavillon: {
     glb: 'pavillon cueno_aldo rossi/pavillon.glb',
     // lumière « maquette » précalculée dans Blender (working/archivir-render/bake)
-    bake: { glb: 'pavillon cueno_aldo rossi/pavillon-maquette.glb', ground: 'pavillon cueno_aldo rossi/pavillon-sol.png' },
+    bake: { glb: 'pavillon cueno_aldo rossi/pavillon-maquette.glb' },
     title: 'Monument de la Résistance — Archivir',
     creditHtml: '<strong>Monument de la Résistance</strong>Aldo Rossi',
     creditMeta: '1962 · Coni · Mémoriel · Concours',
@@ -44,6 +44,7 @@ export const PROJECTS = {
   },
   oberaletsch: {
     glb: 'concours/oberaletsch/base.glb',
+    bake: { glb: 'concours/oberaletsch/base-maquette.glb' },
     // the site model's terrain, as a single ground sheet (no block sides) —
     // outline only, see terrainOutlinePositions
     terrainMeshes: ['Geometry214'],
@@ -79,14 +80,15 @@ export const PROJECTS = {
     variants: {
       base:  { glb: 'concours/oberaletsch/base.glb', label: 'Existant' },
       // GayMenzel démolit les deux maisonnettes (nord et sud-est) : retirées du modèle de base pour cette variante
-      prix1: { glb: 'concours/oberaletsch/gaymenzel.glb', excludeMeshes: ['maisonnette_nord', 'maisonnette_sud_est'], label: '1er prix', creditHtml: '<strong>Aile d’Épervier</strong>GayMenzel Sàrl · Monthey' },
-      prix2: { glb: 'concours/oberaletsch/mijong.glb', label: '2e prix', creditHtml: '<strong>LUA</strong>mijong architecture design · Sion' },
+      prix1: { glb: 'concours/oberaletsch/gaymenzel.glb', bake: { glb: 'concours/oberaletsch/gaymenzel-maquette.glb', extra: ['AileEpervier'] }, excludeMeshes: ['maisonnette_nord', 'maisonnette_sud_est'], label: '1er prix', creditHtml: '<strong>Aile d’Épervier</strong>GayMenzel Sàrl · Monthey' },
+      prix2: { glb: 'concours/oberaletsch/mijong.glb', bake: { glb: 'concours/oberaletsch/mijong-maquette.glb', extra: ['Geometry244'] }, label: '2e prix', creditHtml: '<strong>LUA</strong>mijong architecture design · Sion' },
       // Tandem remplace l'annexe ouest : ses murs contre le pignon sont retirés
-      prix3: { glb: 'concours/oberaletsch/studiov9.glb', excludeMeshes: ['annexe_ouest_1', 'annexe_ouest_2', 'annexe_ouest_3'], label: '3e prix', creditHtml: '<strong>Tandem</strong>Studio V9 · Bienne' },
+      prix3: { glb: 'concours/oberaletsch/studiov9.glb', bake: { glb: 'concours/oberaletsch/studiov9-maquette.glb', extra: ['Tandem'] }, excludeMeshes: ['annexe_ouest_1', 'annexe_ouest_2', 'annexe_ouest_3'], label: '3e prix', creditHtml: '<strong>Tandem</strong>Studio V9 · Bienne' },
     },
     variantOrder: ['base', 'prix1', 'prix2', 'prix3'],
   },
   casernebernex: {
+    bake: { glb: 'concours/caserne bernex/blend-maquette.glb' },
     glb: 'concours/caserne bernex/blend.glb',
     title: 'Caserne de Bernex — Archivir',
     creditHtml: '<strong>Caserne de Bernex</strong><a class="credit-author" href="https://www.bunq.ch/" target="_blank" rel="noopener noreferrer">bunq</a>',
@@ -105,13 +107,17 @@ export const PROJECTS = {
     compassDiagonal: true,
   },
   hansaallee: {
+    bake: { glb: 'herzog de meuron/atelier hansaallee/atelier-maquette.glb' },
     glb: 'herzog de meuron/atelier hansaallee/atelier.glb',
     title: 'Atelier Hansaallee 94 — Archivir',
     creditHtml: '<strong>Atelier Hansaallee 94</strong><a class="credit-author" href="https://www.herzogdemeuron.com/" target="_blank" rel="noopener noreferrer">Herzog &amp; de Meuron</a>',
     creditMeta: '2015 · Düsseldorf (Allemagne) · Atelier · Nouvelle construction',
+    // single sheets: cut as a line, the stencil cap needs closed volumes
+    noCapMeshes: ['parcelle', 'murs'],
     hasPlans: false,
   },
   plywood: {
+    bake: { glb: 'herzog de meuron/plywood house/plywood-maquette.glb' },
     glb: 'herzog de meuron/plywood house/plywood.glb',
     title: 'Plywood House — Archivir',
     creditHtml: '<a class="credit-link" href="https://www.herzogdemeuron.com/projects/027-plywood-house/" target="_blank" rel="noopener noreferrer"><strong>Plywood House</strong></a><a class="credit-author" href="https://www.herzogdemeuron.com/" target="_blank" rel="noopener noreferrer">Herzog &amp; de Meuron</a>',
@@ -122,6 +128,7 @@ export const PROJECTS = {
     viewDir: [1.5, 1.3, 0.55],
   },
   umbrella: {
+    bake: { glb: 'charly jolliet/umbrella pavilion/umbrella-maquette.glb' },
     glb: 'charly jolliet/umbrella pavilion/umbrella.glb',
     title: 'Umbrella Pavilion — Archivir',
     creditHtml: '<a class="credit-link" href="https://charlyjolliet.ch/projects/umbrella-pavillon/" target="_blank" rel="noopener noreferrer"><strong>Umbrella Pavilion</strong></a><a class="credit-author" href="https://charlyjolliet.ch/" target="_blank" rel="noopener noreferrer">charly jolliet architectes</a>',
@@ -139,6 +146,7 @@ export const PROJECTS = {
     hasPlans: true,
   },
   moucheron: {
+    bake: { glb: 'copponex/moucheron/moucheron-maquette.glb' },
     glb: 'copponex/moucheron/moucheron.glb',
     title: 'Moucheron — Archivir',
     creditHtml: '<strong>Moucheron</strong>Henri Copponex',
@@ -154,6 +162,7 @@ export const PROJECTS = {
     // compass: bow (jib end, x = 0) to the north, stern (rudder, x = 5.3) to the south
     north: [-1, 0],
     section: {
+      glb: 'copponex/moucheron/moucheron.glb', // source of cap and only, when the model is baked
       cap: 'Coupe',
       only: ['Pont_plein'],
       hide: ['Pont', 'Hiloire', 'Cockpit', 'Mat', 'Bome', 'Barre', 'Grand_voile', 'Foc', 'Greement_courant'],
