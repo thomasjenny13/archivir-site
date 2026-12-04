@@ -52,7 +52,7 @@
 <main class="index-page">
   <header class="index-header">
     <p class="index-sub">Index des projets</p>
-    <button class="index-reset" id="index-reset" aria-label="Réinitialiser le tri et les filtres" title="Réinitialiser">↻</button>
+    <button class="index-reset" id="index-reset" disabled aria-label="Réinitialiser le tri et les filtres" title="Réinitialiser">↻</button>
   </header>
 
   <div class="index-table-scroll">
@@ -293,6 +293,8 @@
       });
       filterConfigs.forEach(rebuildDropdown);
       persistFilters();
+      // reset only does something once a filter is set
+      document.getElementById('index-reset').disabled = !Object.values(activeFilters).some(Boolean);
     }
     function rebuildDropdown(config){
       const { header, col, dropdown } = config;
