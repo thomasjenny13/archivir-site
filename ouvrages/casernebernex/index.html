@@ -2258,10 +2258,13 @@ if (uLook > 0.5) {
     const cfg = PROJECTS[slug];
     updateSimulation(slug);
     document.title = cfg.title;
+    const dv = cfg.defaultVariant && cfg.variants[cfg.defaultVariant];
     document.getElementById('viewer-credit').innerHTML =
-      cfg.creditHtml + (cfg.creditMeta ? '<br><span class="credit-meta">' + cfg.creditMeta + '</span>' : '')
+      ((dv && dv.creditHtml) || cfg.creditHtml) + (cfg.creditMeta ? '<br><span class="credit-meta">' + cfg.creditMeta + '</span>' : '')
       + (cfg.text ? '<button type="button" class="credit-more" aria-expanded="false">+ info</button><span class="credit-text">' + cfg.text + '</span>' : '');
     document.getElementById('plans-menu').style.display = cfg.hasPlans ? '' : 'none';
+    // a site model with no interior to show can drop the section cut
+    cutToggle.style.display = cfg.noSection ? 'none' : '';
     requestAnimationFrame(placePlansLink);
     if (cfg.hasPlans) window.loadProjectPlans(slug);
     document.getElementById('viewer-pending').hidden = !!cfg.glb;
@@ -2315,8 +2318,8 @@ if (uLook > 0.5) {
       prizePicker.appendChild(btn);
     });
     prizePicker.hidden = false;
-    currentVariant = 'base';
-    prizePicker.querySelector('.prize-btn[data-variant="base"]')?.classList.add('active');
+    currentVariant = cfg.defaultVariant || 'base';
+    prizePicker.querySelector(`.prize-btn[data-variant="${currentVariant}"]`)?.classList.add('active');
   }
 
   // rigs for non-base variants are cached the same way as project rigs,
@@ -2423,7 +2426,11 @@ if (uLook > 0.5) {
     switching = true;
     if (typeof hideRender === 'function') hideRender();
 
-    const newRig = await getRig(slug);
+    // a competition can open straight on a prize (cfg.defaultVariant)
+    // when its picker has no "Existant" entry
+    const newRig = PROJECTS[slug].defaultVariant
+      ? await getVariantRig(slug, PROJECTS[slug].defaultVariant)
+      : await getRig(slug);
     // a cached rig may have loaded under a since-changed tint choice
     retintRig(newRig);
     applyRenderMode(newRig);

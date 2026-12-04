@@ -87,6 +87,30 @@ export const PROJECTS = {
     },
     variantOrder: ['base', 'prix1', 'prix2', 'prix3'],
   },
+  hws: {
+    glb: 'concours/hws/base.glb',
+    // site model: swissBUILDINGS3D 3.0 (2025) buildings + swissALTI3D terrain,
+    // turned onto the campus grid (25.2° from LV95); the three ranked volumes are read
+    // off the jury report (plans fitted onto the context, levels from the sections)
+    // the terrain is a closed plinth (plaster site model): outline only, filled when cut
+    terrainMeshes: ['terrain'],
+    title: 'HWS ETH Hönggerberg — Archivir',
+    creditHtml: '<strong>HWS ETH Zurich</strong>Bâtiment d’enseignement et de recherche, campus Hönggerberg',
+    creditMeta: '2026 · Zurich (ZH) · Enseignement et recherche · <a class="credit-author" href="https://ethz.ch/" target="_blank" rel="noopener noreferrer">Concours</a>',
+    text: 'Concours en entreprise totale de l’ETH Zurich pour le bâtiment HWS au sud du campus Hönggerberg : bibliothèque, forum, auditoires, archives gta et bureaux du département d’informatique, avec un point haut à 605 m. Six équipes au départ ; les trois classées sont présentées ici.',
+    hasPlans: false,
+    // true north in the model (x, z): the campus grid is turned 25.2° from north
+    north: [-0.426, -0.905],
+    variants: {
+      base:       { glb: 'concours/hws/base.glb', label: 'Existant' },
+      // every project replaces the two low buildings on the site
+      prix1:      { glb: 'concours/hws/ermeth.glb', excludeMeshes: ['existant_1', 'existant_2'], label: '1er rang', creditHtml: '<strong>ERMETH</strong>Itten+Brechbühl · MAK architecture · Losinger Marazzi' },
+      prix2:      { glb: 'concours/hws/colloquium.glb', excludeMeshes: ['existant_1', 'existant_2'], label: '2e rang', creditHtml: '<strong>Colloquium</strong>Penzel Valier · Halter' },
+      prix3:      { glb: 'concours/hws/totoro.glb', excludeMeshes: ['existant_1', 'existant_2'], label: '3e rang', creditHtml: '<strong>Totoro</strong>Duplex Architekten · Eiffage' },
+    },
+    variantOrder: ['base', 'prix1', 'prix2', 'prix3'],
+    noSection: true,
+  },
   casernebernex: {
     bake: { glb: 'concours/caserne bernex/blend-maquette.glb' },
     glb: 'concours/caserne bernex/blend.glb',
