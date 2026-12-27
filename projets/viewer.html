@@ -750,7 +750,7 @@ if (uLook > 0.5) {
   // under a studio light. Patched into three's shadow chunk.
   {
     const PCSS = `
-      #define PCSS_SAMPLES 32
+      #define PCSS_SAMPLES ${matchMedia('(pointer: coarse)').matches ? 16 : 32}
       #define PCSS_SEARCH 0.06
       #define PCSS_SOFT 16.0
       vec2 pcssDisk[PCSS_SAMPLES];
@@ -2687,6 +2687,25 @@ if (uLook > 0.5) {
     requestRender();
   });
 
+  // the shadow maps (three lights) only change when something other than
+  // the camera moves: they are redrawn only then, not on every frame of an
+  // orbit (the most expensive part of a frame, heavy on phones)
+  renderer.shadowMap.autoUpdate = false;
+  let lastShadowSig = NaN;
+  function shadowSignature(){
+    scene.updateMatrixWorld();
+    let s = 0, k = 1;
+    scene.traverseVisible((o) => {
+      if (o.isDirectionalLight) { k++; s += k * (o.position.x + 3 * o.position.y + 7 * o.position.z + o.shadow.camera.right); return; }
+      if (!o.isMesh || !o.castShadow) return;
+      k++;
+      const e = o.matrixWorld.elements;
+      for (let i = 0; i < 16; i++) s += k * (i + 1) * e[i];
+      const cp = o.material && o.material.clippingPlanes;
+      if (cp) for (const p of cp) s += k * (p.constant + 2 * p.normal.x + 3 * p.normal.y + 5 * p.normal.z);
+    });
+    return s + k * 1e-3;
+  }
   (function animate() {
     requestAnimationFrame(animate);
     if (flying) {
@@ -2704,6 +2723,8 @@ if (uLook > 0.5) {
     controls.update();
     if (needsRender || performance.now() < dampingSettleUntil) {
       if (axoView) syncAxoCamera();
+      const sig = shadowSignature();
+      if (sig !== lastShadowSig) { renderer.shadowMap.needsUpdate = true; lastShadowSig = sig; }
       composer.render();
       needsRender = false;
     }
