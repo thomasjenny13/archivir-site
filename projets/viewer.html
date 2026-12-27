@@ -587,6 +587,15 @@ try { localStorage.removeItem('archivir-theme'); localStorage.removeItem('archiv
   // arrows — a glb-less project (still reachable directly by URL) has
   // nothing to show there beyond the "à venir" placeholder, so cycling
   // through it would just be a dead end
+  // rendu simple sans texture (fluide sur téléphone) : les maquettes
+  // précalculées dans Blender (bake) sont ignorées, on lit les glb d'origine.
+  // ?bake dans l'adresse les remet, pour comparer.
+  if (!new URLSearchParams(location.search).has('bake')) {
+    for (const p of Object.values(PROJECTS)) {
+      delete p.bake;
+      if (p.variants) for (const v of Object.values(p.variants)) delete v.bake;
+    }
+  }
   const ORDER = Object.keys(PROJECTS).filter((slug) => PROJECTS[slug].glb);
 
   // model tint is a user choice, independent of the light/dark site
@@ -728,7 +737,7 @@ if (uLook > 0.5) {
   const container = document.getElementById('viewer-canvas');
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, stencil: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.5 : 2));
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
