@@ -736,7 +736,12 @@ if (uLook > 0.5) {
   const container = document.getElementById('viewer-canvas');
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, stencil: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.5 : 2));
+  // full sharpness when the view is still; while it moves (orbit, zoom,
+  // damping) the frame is drawn at 1 pixel per CSS pixel, 2 to 4 times
+  // fewer pixels, then sharpened again as soon as it settles
+  const FULL_DPR = Math.min(window.devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.5 : 2);
+  const MOVE_DPR = Math.min(FULL_DPR, 1);
+  renderer.setPixelRatio(FULL_DPR);
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
@@ -2705,6 +2710,13 @@ if (uLook > 0.5) {
     });
     return s + k * 1e-3;
   }
+  function setRenderDpr(d){
+    if (renderer.getPixelRatio() === d) return;
+    renderer.setPixelRatio(d);
+    composer.setPixelRatio(d);
+    syncRendererSize();
+  }
+  controls.addEventListener('start', () => setRenderDpr(MOVE_DPR));
   (function animate() {
     requestAnimationFrame(animate);
     if (flying) {
@@ -2720,6 +2732,10 @@ if (uLook > 0.5) {
       needsRender = true;
     }
     controls.update();
+    if (!flying && performance.now() >= dampingSettleUntil && renderer.getPixelRatio() !== FULL_DPR) {
+      setRenderDpr(FULL_DPR);
+      needsRender = true;
+    }
     if (needsRender || performance.now() < dampingSettleUntil) {
       if (axoView) syncAxoCamera();
       const sig = shadowSignature();
