@@ -1018,6 +1018,11 @@ if (uLook > 0.5) {
   outlinePass.overlayMaterial.blending = THREE.CustomBlending;
   outlinePass.overlayMaterial.blendSrc = THREE.SrcAlphaFactor;
   outlinePass.overlayMaterial.blendDst = THREE.OneMinusSrcAlphaFactor;
+  // alpha may only grow under the outline: with the default (alpha × (1-a))
+  // it thinned the soft ground shadow along every wall foot (pale fringe)
+  outlinePass.overlayMaterial.blendEquationAlpha = THREE.AddEquation;
+  outlinePass.overlayMaterial.blendSrcAlpha = THREE.SrcAlphaFactor;
+  outlinePass.overlayMaterial.blendDstAlpha = THREE.OneFactor;
   composer.addPass(outlinePass);
   outlinePass.enabled = !paintMode;
   const fxaaPass = new ShaderPass(FXAAShader);
