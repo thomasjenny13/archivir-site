@@ -606,7 +606,7 @@ try { localStorage.removeItem('archivir-theme'); localStorage.removeItem('archiv
     // « maquette » : pale grey card, matte, soft neutral light, light grey
     // hairlines, soft shadow
     white: { color: [0.74, 0.735, 0.715], roughness: 1.0, envMapIntensity: 0.38,
-             edgeColor: 0x8a867f, outlineThickness: 0.35, outlineStrength: 0.8, lineWidth: 0.9,
+             edgeColor: 0x8a867f, outlineColor: 0x55524d, outlineThickness: 0.35, outlineStrength: 0.8, lineWidth: 0.9,
              sky: 0xffffff, groundTint: 0xb9b6ae, fill: 0.42, shadow: 0.58, grain: 0.06, shadowRadius: 48 },
     // near-black surface mirrors the RoomEnvironment's light panels as
     // ugly streaks at any gloss — force it fully matte and drop the env
@@ -1067,8 +1067,10 @@ if (uLook > 0.5) {
     const style = tintStyle();
     outlinePass.edgeStrength = style.outlineStrength;
     outlinePass.edgeThickness = style.outlineThickness;
-    outlinePass.visibleEdgeColor.set(style.edgeColor);
-    outlinePass.hiddenEdgeColor.set(style.edgeColor);
+    // silhouette darker than the hairlines: in the mid grey it read pale
+    // (almost white) where it runs over the dark ground shadow
+    outlinePass.visibleEdgeColor.set(style.outlineColor ?? style.edgeColor);
+    outlinePass.hiddenEdgeColor.set(style.outlineColor ?? style.edgeColor);
     if (!currentRig) return;
     currentRig.cutBoundaryEdges.material.color.set(0x2b2a28); // same as the cut faces, no pale line around them
     currentRig.cutBoundaryEdges.material.linewidth = style.lineWidth;
