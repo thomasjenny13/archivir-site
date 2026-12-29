@@ -112,7 +112,8 @@ export const PROJECTS = {
     noSection: true,
   },
   casernebernex: {
-    bake: { glb: 'concours/caserne bernex/blend-maquette.glb' },
+    // précalcul retiré le 29.12 : vu du nord, toits et murs des sheds sortaient du même gris (maquette illisible)
+    // bake: { glb: 'concours/caserne bernex/blend-maquette.glb' },
     glb: 'concours/caserne bernex/blend.glb',
     title: 'Caserne de Bernex — Archivir',
     creditHtml: '<strong>Caserne de Bernex</strong><a class="credit-author" href="https://www.bunq.ch/" target="_blank" rel="noopener noreferrer">bunq</a>',
