@@ -599,9 +599,10 @@ try { localStorage.removeItem('archivir-theme'); localStorage.removeItem('archiv
   // arrows — a glb-less project (still reachable directly by URL) has
   // nothing to show there beyond the "à venir" placeholder, so cycling
   // through it would just be a dead end
-  // maquettes précalculées dans Blender (bake) par défaut ;
-  // ?simple dans l'adresse les remplace par le rendu simple sans texture
-  if (new URLSearchParams(location.search).has('simple')) {
+  // rendu simple blanc pour tous les ouvrages (choix de Thomas, 29.12) :
+  // les maquettes précalculées dans Blender (bake) sont ignorées ;
+  // ?bake dans l'adresse les remet, pour comparer
+  if (!new URLSearchParams(location.search).has('bake')) {
     for (const p of Object.values(PROJECTS)) {
       delete p.bake;
       if (p.variants) for (const v of Object.values(p.variants)) delete v.bake;
