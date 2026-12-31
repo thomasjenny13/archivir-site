@@ -173,6 +173,9 @@ export const PROJECTS = {
   moucheron: {
     bake: { glb: 'copponex/moucheron/moucheron-maquette.glb' },
     glb: 'copponex/moucheron/moucheron.glb',
+    // keel and rudder are smooth hulls: their facets crossed the crease
+    // angle and drew a ladder of short strokes (silhouette outline stays)
+    edgelessMeshes: ['Quille', 'Safran'],
     title: 'Moucheron — Archivir',
     creditHtml: '<strong>Moucheron</strong>Henri Copponex',
     creditMeta: '1934 · Genève (GE) · Bateau · Projet',
