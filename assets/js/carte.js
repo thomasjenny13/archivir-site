@@ -38,3 +38,6 @@ window.PROJECTS = [
   { nom: "St. Martin", architecte: "Nikolaus Rosiny", lieu: "Bochum-Steinkuhl (Allemagne)", lat: 51.4568603, lon: 7.2502336, categorie: "Culte", type: "Nouvelle construction", master: true },
   { nom: "Christ-König (Steinring 34)", architecte: "Franz Schneider", lieu: "Bochum-Innenstadt (Allemagne)", lat: 51.4748876, lon: 7.231101, categorie: "Culte", type: "Nouvelle construction", master: true, photo: "assets/img/eglises/christkoenig.jpg", credit: {"auteur": "Frank Vincentz", "licence": "CC BY-SA 3.0", "source": "https://commons.wikimedia.org/wiki/File:Bochum_-_Steinring-D%C3%BCppelstra%C3%9Fe_-_Christ-K%C3%B6nig_ex_01_ies.jpg", "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0"} },
 ];
+// églises désactivées le 31.12 (Thomas) : mettre true pour les remettre sur la carte
+const SHOW_EGLISES = false;
+if (!SHOW_EGLISES) window.PROJECTS = window.PROJECTS.filter((p) => !p.master);
