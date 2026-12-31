@@ -1811,7 +1811,7 @@ if (uLook > 0.5) {
     g.computeVertexNormals();
     return g;
   }
-  function loadRig(glbPath, clipNormal = DEFAULT_CLIP_NORMAL, extraGlbPath = null, excludeMeshes = null, terrainMeshes = null, edgelessMeshes = null, blockGroups = null, section = null, noCapMeshes = null, bake = null) {
+  function loadRig(glbPath, clipNormal = DEFAULT_CLIP_NORMAL, extraGlbPath = null, excludeMeshes = null, terrainMeshes = null, edgelessMeshes = null, blockGroups = null, section = null, noCapMeshes = null, bake = null, edgesPerMesh = null) {
     return (async () => {
       const gltf = await loader.loadAsync(glbPath);
       const model = gltf.scene;
@@ -2186,7 +2186,13 @@ if (uLook > 0.5) {
           if (!meshes.length) return null;
           const terrain = meshes.filter((mesh) => terrainMeshes && terrainMeshes.includes(mesh.name));
           const rest = meshes.filter((mesh) => !terrain.includes(mesh) && !(edgelessMeshes && edgelessMeshes.includes(mesh.name)));
-          const positions = edgePositions(rest, 22)
+          // meshes listed in edgesPerMesh get their crease lines on their own:
+          // welded with a neighbour (hull + deck) only some vertices matched,
+          // and the shared rim came out as a broken, dashed line
+          const alone = rest.filter((mesh) => edgesPerMesh && edgesPerMesh.includes(mesh.name));
+          const merged = rest.filter((mesh) => !alone.includes(mesh));
+          const positions = edgePositions(merged, 22)
+            .concat(...alone.map((mesh) => edgePositions([mesh], 60))) // only real folds and the open rims, no facet ticks
             .concat(terrainOutlinePositions(terrain))
             .concat(contactPositions(meshes.filter((mesh) => blockMeshes.includes(mesh)), terrain));
           const fatEdgesGeom = new LineSegmentsGeometry().setPositions(positions);
@@ -2359,8 +2365,8 @@ if (uLook > 0.5) {
     const v = cfg.variants[variantKey];
     const exclude = [...(cfg.excludeMeshes || []), ...(v.excludeMeshes || [])];
     const rig = v.bake
-      ? await loadRig(v.bake.glb, cfg.clipNormal, null, exclude, cfg.terrainMeshes, cfg.edgelessMeshes, cfg.blockGroups, cfg.section, cfg.noCapMeshes, v.bake)
-      : await loadRig(cfg.glb, cfg.clipNormal, v.glb, exclude, cfg.terrainMeshes, cfg.edgelessMeshes, cfg.blockGroups, cfg.section, cfg.noCapMeshes);
+      ? await loadRig(v.bake.glb, cfg.clipNormal, null, exclude, cfg.terrainMeshes, cfg.edgelessMeshes, cfg.blockGroups, cfg.section, cfg.noCapMeshes, v.bake, cfg.edgesPerMesh)
+      : await loadRig(cfg.glb, cfg.clipNormal, v.glb, exclude, cfg.terrainMeshes, cfg.edgelessMeshes, cfg.blockGroups, cfg.section, cfg.noCapMeshes, null, cfg.edgesPerMesh);
     variantRigCache.set(key, rig);
     return rig;
   }
@@ -2437,7 +2443,7 @@ if (uLook > 0.5) {
   async function getRig(slug){
     if (rigCache.has(slug)) return rigCache.get(slug);
     const cfg = PROJECTS[slug];
-    const rig = cfg.glb ? await loadRig(cfg.bake ? cfg.bake.glb : cfg.glb, cfg.clipNormal, null, cfg.excludeMeshes, cfg.terrainMeshes, cfg.edgelessMeshes, cfg.blockGroups, cfg.section, cfg.noCapMeshes, (cfg.bake || cfg.materials) ? { ...(cfg.bake || {}), materials: cfg.materials } : null) : buildPlaceholderRig(cfg.clipNormal);
+    const rig = cfg.glb ? await loadRig(cfg.bake ? cfg.bake.glb : cfg.glb, cfg.clipNormal, null, cfg.excludeMeshes, cfg.terrainMeshes, cfg.edgelessMeshes, cfg.blockGroups, cfg.section, cfg.noCapMeshes, (cfg.bake || cfg.materials) ? { ...(cfg.bake || {}), materials: cfg.materials } : null, cfg.edgesPerMesh) : buildPlaceholderRig(cfg.clipNormal);
     rigCache.set(slug, rig);
     return rig;
   }
